@@ -458,7 +458,7 @@ function activeCourse(){ return (S.settings.courses||[]).find(c=>(c.done||[]).le
 /* ---------- Home additions ---------- */
 function homeTop(){
   const c=activeCourse(); const n=c?(c.done||[]).length:0;
-  return el("div",{class:"stack"},...homeAlerts(),el("section",{class:"card hot"},
+  return el("div",{class:"stack"},startCard(),...homeAlerts(),el("section",{class:"card hot"},
     el("div",{class:"row",style:"gap:16px;align-items:center"},
       el("button",{class:"bigmic",type:"button","aria-label":"Bolo",onclick:()=>go("bolo",{auto:true}),html:MIC_SVG+"<span>Bolo</span>"}),
       el("div",{class:"grow stack"},el("div",{class:"stamp",text:"Kuch bhi bolo"}),el("p",{class:"small",text:"Sawal, kaam, rate, ya jo dekha. Ustad khud samjhega kahan rakhna hai."}))),
@@ -785,7 +785,7 @@ const setS=(k,v)=>store.settings({[k]:v});
 /* ---------- 1. Profile memory ---------- */
 function profileText(){
   const p=(S.settings.profile||[]).slice(0,60).map(x=>"- "+x.t).join("\n");
-  return p?"\n\nUser ne apne baare mein yeh bataya hai. Jawab inke hisaab se personal banao (misaalein, mashware), lekin har dafa inka zikr mat karo:\n"+p:"";
+  return startText()+(p?"\n\nUser ne apne baare mein yeh bataya hai. Jawab inke hisaab se personal banao (misaalein, mashware), lekin har dafa inka zikr mat karo:\n"+p:"");
 }
 async function addFact(t){ t=String(t||"").trim(); if(!t) return; await setS("profile",[{id:uid(),t,ts:Date.now()},...(S.settings.profile||[])]); }
 function Profile(){
@@ -1111,7 +1111,7 @@ const GUIDE=[
   ["❓","Mic nahi chal raha","Chrome > Settings > Site settings > Microphone mein ijazat do. Ya keyboard ka mic use karo.",[],null],
   ["❓","Naya feature nahi dikh raha","App poori band karo (recent apps se hatao) aur dobara kholo. Do dafa karna pare to bhi theek hai.",[],null]]}
 ];
-const WEEK1=["Din 1: Key daalo, app install karo, Meri baatein mein 5 baatein likho, ek sawal Bolo par poocho.","Din 2: 5 minute mode + Seerhi mein apna pehla topic (jaise 'Insani jism') shuru karo.","Din 3: Raaste mein Chalte phirte chala ke dekho. Raat ko Bolo par din ki 2 baatein.","Din 4: Log mein 5 qareebi log daalo (birthday ke saath). Diary shuru.","Din 5: Akhbar + Aaj ke rates. Ek YouTube video Share se Ustad ko bhejo.","Din 6: Jo seekha usay 'Ustad ko sikhao' mein samjhao. Tasveer se kuch scan karo.","Din 7: Hafte ka test do, Ilm ka naqsha dekho, aur Backup lo."];
+const WEEK1=["Din 1: Meri baatein mein apne baare mein 5 baatein likho, aur Bolo par ek sawal poocho.","Din 2: 5 minute mode + Seerhi mein apna pehla topic (jaise 'Insani jism') shuru karo.","Din 3: Raaste mein Chalte phirte chala ke dekho. Raat ko Bolo par din ki 2 baatein.","Din 4: Log mein 5 qareebi log daalo (birthday ke saath). Diary shuru.","Din 5: Akhbar + Aaj ke rates. Ek YouTube video Share se Ustad ko bhejo.","Din 6: Jo seekha usay 'Ustad ko sikhao' mein samjhao. Tasveer se kuch scan karo.","Din 7: Hafte ka test do, Ilm ka naqsha dekho, aur Backup lo."];
 function Guide(){
   if(!S.settings.guideSeen) setS("guideSeen",Date.now());
   const done=new Set(S.settings.guideDone||[]);
@@ -1171,6 +1171,69 @@ function Rap(){
       el("div",{class:"row"},b),msg,blk.wrap);
   }
   return [hdr("Gaano se ilm","🎧 Rap se seekho","Rap mein history, paisa, jurm, siyasat, brands aur slang ke references hote hain. Ek gaana samjho to 10 cheezein seekh lo."),tabs,body];
+}
+
+/* ===== Shuruaat: first-day setup, Din X / 7 card, fresh start ===== */
+EXTRA.shuru=Shuru;
+const GOALS=["Har room mein sab se knowledgeable banna","Logon ko parhna aur confident baat","Deen ka gehra ilm","Business aur paisa samajhna","Sehat aur jism","Career mein aage barhna","English aur zabanein","Jo seekhun woh yaad rahe"];
+function dayNo(){ const s=S.settings.startDate; if(!s) return 0; return Math.floor((new Date(today())-new Date(s))/DAYMS)+1; }
+function Shuru(){
+  const st=S.settings;
+  const inp=(ph,v,type)=>{ const i=el("input",{type:type||"text",placeholder:ph}); i.value=v||""; return i; };
+  const name=inp("Aap ka naam (Ustad aap ko isi se bulayega)",st.name);
+  const age=inp("Umar, jaise 25",st.age,"number");
+  const city=inp("Shehar, jaise Hyderabad",st.city&&st.city!=="Pakistan"?st.city:"");
+  const job=inp("Kaam/parhai, jaise Software engineer",st.job);
+  const picked=new Set(st.goals||[]); const fields=new Set(st.interests||[]);
+  const chipSet=(list,set)=>el("div",{class:"chips"},...list.map(x=>{ const b=el("button",{class:"chip",type:"button","aria-pressed":String(set.has(x))},x);
+    b.onclick=()=>{ set.has(x)?set.delete(x):set.add(x); b.setAttribute("aria-pressed",String(set.has(x))); }; return b; }));
+  let mins=st.dailyMin||15;
+  const minRow=el("div",{class:"chips"},...[5,15,30,60].map(m=>{ const b=el("button",{class:"chip",type:"button","aria-pressed":String(m===mins)},m+" min");
+    b.onclick=()=>{ mins=m; minRow.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c===b))); }; return b; }));
+  const extra=el("textarea",{placeholder:"Apne baare mein kuch aur jo Ustad ko pata hona chahiye (optional). Jaise: shaadi shuda hoon, gym jata hoon, Memon family",style:"min-height:70px"});
+  const save=el("button",{class:"btn primary",type:"button"},"✓ Aaj se shuru karo");
+  save.onclick=async()=>{
+    save.disabled=true;
+    await store.settings({name:name.value.trim(),age:age.value.trim(),city:city.value.trim()||st.city||"Pakistan",job:job.value.trim(),goals:[...picked],interests:[...fields],dailyMin:mins,startDate:today(),weekDone:[],guideSeen:st.guideSeen||Date.now()});
+    if(extra.value.trim()) await addFact(extra.value.trim());
+    toast("Mubarak ho! Aaj Din 1 hai ✓"); go("aaj");
+  };
+  return [hdr("Din 1","🌱 Aaj se shuru","2 minute mein apne baare mein batao. Ustad har jawab, lesson aur quiz aap ke hisaab se banayega. Sab kuch baad mein Settings se badal sakte ho."),
+    el("section",{class:"card"},el("label",{class:"f"},"Naam",name),el("div",{class:"grid2"},el("label",{class:"f"},"Umar",age),el("label",{class:"f"},"Shehar",city)),el("label",{class:"f"},"Kaam ya parhai",job)),
+    el("section",{class:"card"},el("div",{class:"stamp",text:"Ustad se kya chahiye? (jitne chaho)"}),chipSet(GOALS,picked)),
+    el("section",{class:"card"},el("div",{class:"stamp",text:"Pasand ki fields"}),el("p",{class:"small muted",text:"Aaj ka gyaan, quiz aur mashware zyada inhi se aayenge."}),chipSet(Object.keys(CATS).filter(c=>c!=="Roz marra"),fields)),
+    el("section",{class:"card"},el("div",{class:"stamp",text:"Roz kitna waqt?"}),minRow,extra,el("div",{class:"row"},save))];
+}
+function startCard(){
+  const d=dayNo();
+  if(!S.settings.startDate) return el("section",{class:"card hot"},el("div",{class:"stamp",text:"Pehla qadam"}),
+    el("h2",{text:"🌱 Aaj se Ustad shuru karo"}),el("p",{class:"small",text:"2 minute ka setup: naam, kaam, goals aur pasand ki fields. Phir 7 din ka aasaan plan roz yahan dikhega."}),
+    el("div",{class:"row"},el("button",{class:"btn primary",type:"button",onclick:()=>go("shuru")},"Setup shuru karo →")));
+  if(d<1||d>7) return null;
+  const done=new Set(S.settings.weekDone||[]); const ok=done.has(d);
+  return el("section",{class:"card hot"},el("div",{class:"stamp",text:"Pehla hafta · Din "+d+" / 7"}),
+    el("div",{class:"bar"},el("i",{style:"width:"+Math.round(done.size/7*100)+"%"})),
+    el("p",{text:WEEK1[d-1].replace(/^Din \d+:\s*/,"")}),
+    el("div",{class:"row"},el("button",{class:"btn sm"+(ok?"":" primary"),type:"button",onclick:async()=>{ const s=new Set(S.settings.weekDone||[]); ok?s.delete(d):s.add(d); await setS("weekDone",[...s]); if(!ok) toast("Shabash! Din "+d+" mukammal ✓"); render(); }},ok?"✓ Aaj ka ho gaya":"Aaj ka kaam ho gaya"),
+      el("button",{class:"btn sm ghost",type:"button",onclick:()=>go("guide")},"📖 Kaise karein?")));
+}
+function startText(){
+  const s=S.settings; const b=[];
+  if(s.name) b.push("User ka naam "+s.name+" hai; kabhi kabhi naam se bulao.");
+  if(s.goals&&s.goals.length) b.push("User ke goals: "+s.goals.join(", ")+".");
+  if(s.interests&&s.interests.length) b.push("Pasand ki fields: "+s.interests.join(", ")+" (misaalein aur mashware inse jodo jahan fit ho).");
+  if(s.dailyMin) b.push("Roz takreeban "+s.dailyMin+" minute dete hain, is liye cheezein chhoti aur kaam ki rakho.");
+  return b.length?"\n"+b.join(" "):"";
+}
+function freshBtn(){
+  return el("button",{class:"btn danger",type:"button",onclick:async()=>{
+    if(!confirm("Naye sire se shuru? Saare notes, yaad-cards, kaam, rates, courses aur seerhi ka progress mit jayega. 'Meri baatein' aur 'Log' rahenge.\n\nPehle backup file ban jayegi.")) return;
+    if(S.downloads) await backupNow();
+    if(!confirm("Pakka mitana hai? Yeh wapas sirf backup file se aa sakta hai.")) return;
+    for(const c of COLS) for(const r of S[c].slice()) await store.del(c,r.id);
+    await store.settings({courses:[],ladders:[],guideDone:[],weekDone:[],startDate:""});
+    toast("Sab saaf. Ab setup karo 🌱"); go("shuru");
+  }},"🌱 Naye sire se shuru");
 }
 
 </script>
@@ -2421,7 +2484,7 @@ function Settings(){
       (()=>{ const j=el("input",{type:"text",id:"setJob",placeholder:"Jaise: business, student, job (kis cheez ki)",value:S.settings.job||""}); j.onchange=()=>{store.settings({job:j.value.trim()});toast("Save ho gaya");}; return el("label",{class:"f"},"Aap kya karte hain?",el("span",{text:"Ustad isi hisaab se misaalein dega. Khaali bhi chhor sakte hain."}),j); })(),
       (()=>{ const r=el("select",{id:"setRate","aria-label":"Awaaz ki raftaar"},...[["0.85","Dheemi"],["1","Normal"],["1.15","Tez"]].map(([v,l])=>el("option",{value:v,selected:String(S.settings.rate||1)===v},l))); r.onchange=()=>{store.settings({rate:parseFloat(r.value)});}; return el("label",{class:"f"},"Awaaz ki raftaar",r); })()),
     el("section",{class:"card"},el("div",{class:"stamp",text:"Status"}),el("div",{class:"list"},...status.map(([k,v])=>el("div",{class:"item"},el("div",{class:"grow"},el("div",{class:"t",text:k}),el("div",{class:"small muted",text:v})))))),
-    el("section",{class:"card"},el("div",{class:"stamp",text:"Data"}),el("p",{class:"small muted",text:S.notes.length+" notes · "+S.cards.length+" cards · "+S.prices.length+" rates · "+S.tasks.length+" kaam"}),el("div",{class:"row"},backup,restoreBtn())),
+    el("section",{class:"card"},el("div",{class:"stamp",text:"Data"}),el("p",{class:"small muted",text:S.notes.length+" notes · "+S.cards.length+" cards · "+S.prices.length+" rates · "+S.tasks.length+" kaam"}),el("div",{class:"row"},backup,restoreBtn(),freshBtn())),
     el("section",{class:"card flat"},el("div",{class:"stamp",text:"Roz ka nizaam"}),el("ol",{class:"small"},
       el("li",{text:"Subah: Aaj tab par recall karo, phir Yaad mein due cards."}),
       el("li",{text:"Din bhar: jo dekho ya suno, Likho ya Lens mein 30 second mein daal do. Kaam fauran Kaam list mein."}),
